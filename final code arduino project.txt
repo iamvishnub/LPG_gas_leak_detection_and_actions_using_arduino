@@ -1,0 +1,49 @@
+#include <SoftwareSerial.h>
+#include <Servo.h>
+
+#define GAS_SENSOR_PIN A0
+#define RELAY_PIN 7
+#define GSM_RX 0
+#define GSM_TX 1
+#define SERVO_PIN 9
+
+SoftwareSerial gsmSerial(GSM_RX, GSM_TX);
+Servo servoMotor;
+
+void setup() {
+  pinMode(GAS_SENSOR_PIN, INPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+  
+  gsmSerial.begin(9600);
+  servoMotor.attach(SERVO_PIN);
+  
+  Serial.begin(9600);
+  Serial.println("Gas Detection System");
+}
+
+void loop() {
+  int gasValue = analogRead(GAS_SENSOR_PIN);
+  
+  if (gasValue > 200) { // Adjust threshold as needed
+    digitalWrite(RELAY_PIN, HIGH); // Turn on relay (e.g., exhaust fan)
+    servoMotor.write(90); // Rotate servo to open position
+    delay(10000); // Wait for 10 seconds
+    
+    sendSMS("Gas detected! Fan and exhaust activated.");
+    
+    servoMotor.write(0); // Rotate servo back to closed position
+    digitalWrite(RELAY_PIN, LOW); // Turn off relay
+  }
+  
+  delay(5000); // Check every 5 seconds
+}
+
+void sendSMS(String message) {
+  gsmSerial.println("AT+CMGF=1");
+  delay(100);
+  gsmSerial.println("AT+CMGS=\"+919739857685\""); // Replace with your phone number
+  delay(100);
+  gsmSerial.println(message);
+  delay(100);
+  gsmSerial.write(26); // Ctrl+Z
+}
